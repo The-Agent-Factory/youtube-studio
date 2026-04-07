@@ -1,0 +1,10 @@
+output/
+.env
+__pycache__/
+*.pyc
+*.egg-info/
+*.mp4
+*.wav
+*.mp3
+speaker_samples/
+dubbed_segments/

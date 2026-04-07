@@ -1,0 +1,26 @@
+# K-pop XSlate - Voice Translation Pipeline
+# NOTE: Use setup.py instead - it handles install order + CUDA
+
+# Audio/Video
+yt-dlp
+pydub
+
+# Transcription + Speaker Diarization
+whisperx @ git+https://github.com/m-bain/whisperX.git
+pyannote.audio
+
+# Translation
+anthropic
+
+# Voice Cloning TTS (ElevenLabs API - free tier ~10 min/month)
+elevenlabs
+
+# Audio processing
+soundfile
+librosa
+numpy
+
+# Utilities
+python-dotenv
+rich
+click
