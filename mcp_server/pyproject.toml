@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-server"
+version = "0.1.0"
+description = "XSlate MCP server - K-pop video voice dubbing pipeline"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "fastmcp>=2.0",
+    "python-dotenv>=1.0",
+]
+
+[project.scripts]
+xslate-mcp = "mcp_server.server:main"
+
+[tool.hatch.build.targets.wheel]
+# The pyproject.toml lives inside the mcp_server/ directory itself,
+# so we ship the current directory as the "mcp_server" package.
+packages = ["."]
