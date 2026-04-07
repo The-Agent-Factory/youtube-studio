@@ -64,6 +64,9 @@ class PipelineConfig:
     min_speaker_sample_sec: float = 10.0
     max_speed_factor: float = 1.3  # max speedup to fit timing
     keep_background: bool = True
+    num_speakers: Optional[int] = None  # Force specific number of speakers
+    min_speakers: Optional[int] = None
+    max_speakers: Optional[int] = None
 
 
 # ─── Step 1: Download ───────────────────────────────────────────────
@@ -156,7 +159,14 @@ def transcribe_and_diarize(audio_path: Path, config: PipelineConfig) -> list[Seg
     diarize_model = DiarizationPipeline(
         token=hf_token, device=config.device
     )
-    diarize_segments = diarize_model(audio)
+    diarize_kwargs = {}
+    if config.num_speakers:
+        diarize_kwargs["num_speakers"] = config.num_speakers
+    if config.min_speakers:
+        diarize_kwargs["min_speakers"] = config.min_speakers
+    if config.max_speakers:
+        diarize_kwargs["max_speakers"] = config.max_speakers
+    diarize_segments = diarize_model(audio, **diarize_kwargs)
     result = assign_word_speakers(diarize_segments, result)
 
     # Build segments
@@ -597,7 +607,11 @@ def mix_final_video(
 @click.option("--output-dir", "-o", default="./output", help="Output directory")
 @click.option("--whisper-model", "-m", default="large-v3", help="Whisper model size")
 @click.option("--skip-to", type=int, default=0, help="Skip to step N (1-6)")
-def main(url: str, target_lang: str, output_dir: str, whisper_model: str, skip_to: int):
+@click.option("--num-speakers", "-s", type=int, default=None, help="Force exact number of speakers")
+@click.option("--min-speakers", type=int, default=None, help="Minimum number of speakers")
+@click.option("--max-speakers", type=int, default=None, help="Maximum number of speakers")
+def main(url: str, target_lang: str, output_dir: str, whisper_model: str, skip_to: int,
+         num_speakers: int, min_speakers: int, max_speakers: int):
     """
     XSlate: Translate a Korean interview video into another language
     with individually cloned voices for each speaker.
@@ -609,6 +623,9 @@ def main(url: str, target_lang: str, output_dir: str, whisper_model: str, skip_t
         target_lang=target_lang,
         output_dir=Path(output_dir),
         whisper_model=whisper_model,
+        num_speakers=num_speakers,
+        min_speakers=min_speakers,
+        max_speakers=max_speakers,
     )
 
     config.output_dir.mkdir(parents=True, exist_ok=True)
