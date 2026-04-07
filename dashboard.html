@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XSlate Dashboard</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #252836;
+    --border: #2d3044;
+    --text: #e4e4e7;
+    --text-dim: #8b8d9e;
+    --accent: #6366f1;
+    --accent-hover: #818cf8;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #eab308;
+    --orange: #f97316;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 1fr 380px;
+    gap: 0;
+  }
+
+  /* Header */
+  header {
+    grid-column: 1 / -1;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  header h1 { font-size: 18px; font-weight: 600; }
+  header .status { font-size: 13px; color: var(--text-dim); margin-left: auto; }
+  header button {
+    padding: 8px 16px;
+    border-radius: 6px;
+    border: none;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: white; }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--accent); }
+  .btn-danger { background: var(--red); color: white; }
+
+  /* Main content */
+  main {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Video player */
+  .video-container {
+    background: #000;
+    position: relative;
+    flex-shrink: 0;
+  }
+  video {
+    width: 100%;
+    max-height: 45vh;
+    display: block;
+  }
+
+  /* Timeline */
+  .timeline {
+    height: 60px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .timeline-bar {
+    position: absolute;
+    height: 8px;
+    border-radius: 2px;
+    top: 4px;
+    opacity: 0.8;
+    transition: opacity 0.1s;
+  }
+  .timeline-bar:hover { opacity: 1; }
+  .timeline-bar.active { opacity: 1; box-shadow: 0 0 8px rgba(99,102,241,0.5); }
+  .timeline-playhead {
+    position: absolute;
+    width: 2px;
+    height: 100%;
+    background: white;
+    top: 0;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .timeline-labels {
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    padding: 0 8px;
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  /* Segments list */
+  .segments {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+  }
+  .segment {
+    display: grid;
+    grid-template-columns: 90px 1fr auto;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    margin-bottom: 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+    align-items: start;
+    border: 1px solid transparent;
+  }
+  .segment:hover { background: var(--surface); }
+  .segment.active {
+    background: var(--surface);
+    border-color: var(--accent);
+  }
+  .segment.playing {
+    background: rgba(99,102,241,0.1);
+    border-color: var(--accent);
+  }
+  .seg-time {
+    font-size: 12px;
+    color: var(--text-dim);
+    font-family: monospace;
+    padding-top: 2px;
+  }
+  .seg-content {}
+  .seg-speaker {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 10px;
+    display: inline-block;
+    margin-bottom: 4px;
+  }
+  .seg-original {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 2px;
+    line-height: 1.4;
+  }
+  .seg-translated {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .seg-actions {
+    display: flex;
+    gap: 4px;
+    align-items: start;
+    padding-top: 2px;
+  }
+  .seg-actions button {
+    padding: 4px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-dim);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .seg-actions button:hover { border-color: var(--accent); color: var(--text); }
+  .seg-actions .playing-btn { border-color: var(--green); color: var(--green); }
+
+  /* Right panel */
+  .panel {
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .panel-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+  }
+
+  /* Speaker cards */
+  .speaker-card {
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+  }
+  .speaker-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .speaker-name {
+    font-weight: 600;
+    font-size: 13px;
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .speaker-stats {
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .speaker-voice {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .speaker-voice select {
+    flex: 1;
+    padding: 6px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+  }
+  .speaker-voice button {
+    padding: 6px 10px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .speaker-voice button:hover { border-color: var(--accent); }
+  .voice-status {
+    font-size: 11px;
+    margin-top: 6px;
+  }
+  .voice-status.ok { color: var(--green); }
+  .voice-status.blocked { color: var(--red); }
+
+  /* Speaker colors */
+  .sp0 { background: rgba(239,68,68,0.2); color: #fca5a5; }
+  .sp1 { background: rgba(59,130,246,0.2); color: #93c5fd; }
+  .sp2 { background: rgba(34,197,94,0.2); color: #86efac; }
+  .sp3 { background: rgba(168,85,247,0.2); color: #c4b5fd; }
+  .sp4 { background: rgba(249,115,22,0.2); color: #fdba74; }
+  .sp5 { background: rgba(236,72,153,0.2); color: #f9a8d4; }
+  .sp6 { background: rgba(20,184,166,0.2); color: #5eead4; }
+
+  .tl0 { background: #ef4444; }
+  .tl1 { background: #3b82f6; }
+  .tl2 { background: #22c55e; }
+  .tl3 { background: #a855f7; }
+  .tl4 { background: #f97316; }
+  .tl5 { background: #ec4899; }
+  .tl6 { background: #14b8a6; }
+
+  /* Loading */
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    color: var(--text-dim);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 20px;
+    border-radius: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    font-size: 13px;
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .toast.show { opacity: 1; }
+  .toast.success { border-color: var(--green); }
+  .toast.error { border-color: var(--red); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>XSlate Dashboard</h1>
+  <span class="status" id="status">Loading...</span>
+  <button class="btn-secondary" onclick="remixVideo()">Remix Video</button>
+</header>
+
+<main>
+  <div class="video-container">
+    <video id="video" controls>
+      <source src="/media/source/video.mp4" type="video/mp4">
+    </video>
+  </div>
+
+  <div class="timeline" id="timeline" onclick="seekTimeline(event)">
+    <div class="timeline-playhead" id="playhead"></div>
+    <div class="timeline-labels" id="timeline-labels"></div>
+  </div>
+
+  <div class="segments" id="segments">
+    <div class="loading">Loading segments...</div>
+  </div>
+</main>
+
+<div class="panel">
+  <div class="panel-header">Speakers &amp; Voices</div>
+  <div class="panel-content" id="speakers-panel">
+    <div class="loading">Loading voices...</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Hidden audio for segment playback -->
+<audio id="seg-audio"></audio>
+
+<script>
+let segments = [];
+let voices = [];
+let mapping = {};
+let speakers = {};
+let videoDuration = 0;
+let currentSegIndex = -1;
+let segAudio = null;
+
+const SPEAKER_COLORS = ['sp0','sp1','sp2','sp3','sp4','sp5','sp6','sp0','sp1','sp2'];
+const TL_COLORS = ['tl0','tl1','tl2','tl3','tl4','tl5','tl6','tl0','tl1','tl2'];
+
+// ── Init ────────────────────────────────────────────
+
+async function init() {
+  segAudio = document.getElementById('seg-audio');
+
+  const video = document.getElementById('video');
+  video.addEventListener('loadedmetadata', () => {
+    videoDuration = video.duration;
+    renderTimeline();
+  });
+  video.addEventListener('timeupdate', onTimeUpdate);
+
+  const [segData, voiceData, mapData] = await Promise.all([
+    fetch('/api/segments').then(r => r.json()),
+    fetch('/api/voices').then(r => r.json()),
+    fetch('/api/mapping').then(r => r.json()),
+  ]);
+
+  segments = segData;
+  voices = voiceData;
+  mapping = mapData;
+
+  // Build speaker summary
+  const speakerSet = [...new Set(segments.map(s => s.speaker))].sort();
+  speakerSet.forEach((sp, i) => {
+    const segs = segments.filter(s => s.speaker === sp);
+    const totalTime = segs.reduce((a, s) => a + (s.end - s.start), 0);
+    speakers[sp] = { index: i, count: segs.length, totalTime };
+  });
+
+  document.getElementById('status').textContent =
+    `${segments.length} segments | ${Object.keys(speakers).length} speakers`;
+
+  renderSegments();
+  renderSpeakersPanel();
+  if (videoDuration > 0) renderTimeline();
+}
+
+// ── Render ──────────────────────────────────────────
+
+function renderTimeline() {
+  const tl = document.getElementById('timeline');
+  // Clear old bars
+  tl.querySelectorAll('.timeline-bar').forEach(el => el.remove());
+
+  const width = tl.offsetWidth;
+
+  segments.forEach((seg, i) => {
+    const left = (seg.start / videoDuration) * width;
+    const w = Math.max(2, ((seg.end - seg.start) / videoDuration) * width);
+    const sp = speakers[seg.speaker];
+    const colorIdx = sp ? sp.index : 0;
+
+    const bar = document.createElement('div');
+    bar.className = `timeline-bar ${TL_COLORS[colorIdx]}`;
+    bar.style.left = left + 'px';
+    bar.style.width = w + 'px';
+    bar.dataset.index = i;
+    bar.title = `${seg.speaker}: ${formatTime(seg.start)} - ${formatTime(seg.end)}`;
+    bar.onclick = (e) => { e.stopPropagation(); jumpToSegment(i); };
+    tl.appendChild(bar);
+  });
+
+  // Time labels
+  const labels = document.getElementById('timeline-labels');
+  labels.innerHTML = '';
+  const step = Math.ceil(videoDuration / 8);
+  for (let t = 0; t <= videoDuration; t += step) {
+    const span = document.createElement('span');
+    span.textContent = formatTime(t);
+    labels.appendChild(span);
+  }
+}
+
+function renderSegments() {
+  const container = document.getElementById('segments');
+  container.innerHTML = '';
+
+  segments.forEach((seg, i) => {
+    const sp = speakers[seg.speaker];
+    const colorIdx = sp ? sp.index : 0;
+
+    const div = document.createElement('div');
+    div.className = 'segment';
+    div.dataset.index = i;
+    div.onclick = () => jumpToSegment(i);
+
+    div.innerHTML = `
+      <div class="seg-time">${formatTime(seg.start)}<br>${formatTime(seg.end)}</div>
+      <div class="seg-content">
+        <span class="seg-speaker ${SPEAKER_COLORS[colorIdx]}">${seg.speaker}</span>
+        <div class="seg-original">${escapeHtml(seg.text)}</div>
+        <div class="seg-translated">${escapeHtml(seg.translated || '')}</div>
+      </div>
+      <div class="seg-actions">
+        <button onclick="event.stopPropagation(); playSegment(${i})" title="Play dubbed audio">Play</button>
+        <button onclick="event.stopPropagation(); regenSegment(${i})" title="Regenerate this segment">Regen</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function renderSpeakersPanel() {
+  const panel = document.getElementById('speakers-panel');
+  panel.innerHTML = '';
+
+  const clonedVoices = voices.filter(v => v.is_cloned);
+  const builtinVoices = voices.filter(v => !v.is_cloned);
+
+  Object.keys(speakers).sort().forEach(sp => {
+    const info = speakers[sp];
+    const colorIdx = info.index;
+    const currentVoiceId = mapping[sp] || '';
+
+    const card = document.createElement('div');
+    card.className = 'speaker-card';
+
+    let voiceOptions = '<optgroup label="Cloned (XSlate)">';
+    clonedVoices.forEach(v => {
+      const sel = v.voice_id === currentVoiceId ? 'selected' : '';
+      voiceOptions += `<option value="${v.voice_id}" ${sel}>${v.name}</option>`;
+    });
+    voiceOptions += '</optgroup><optgroup label="Built-in">';
+    builtinVoices.forEach(v => {
+      const sel = v.voice_id === currentVoiceId ? 'selected' : '';
+      voiceOptions += `<option value="${v.voice_id}" ${sel}>${v.name}</option>`;
+    });
+    voiceOptions += '</optgroup>';
+
+    card.innerHTML = `
+      <div class="speaker-card-header">
+        <span class="speaker-name ${SPEAKER_COLORS[colorIdx]}">${sp}</span>
+        <span class="speaker-stats">${info.count} segs | ${Math.round(info.totalTime)}s</span>
+      </div>
+      <div class="speaker-voice">
+        <select id="voice-${sp}" onchange="remapSpeaker('${sp}', this.value)">
+          ${voiceOptions}
+        </select>
+        <button onclick="previewVoice('${sp}')" title="Preview voice">Test</button>
+      </div>
+      <div class="voice-status" id="voice-status-${sp}"></div>
+    `;
+    panel.appendChild(card);
+  });
+}
+
+// ── Actions ─────────────────────────────────────────
+
+function jumpToSegment(index) {
+  const seg = segments[index];
+  const video = document.getElementById('video');
+  video.currentTime = seg.start;
+  video.play();
+  highlightSegment(index);
+}
+
+function highlightSegment(index) {
+  document.querySelectorAll('.segment').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.timeline-bar').forEach(el => el.classList.remove('active'));
+
+  const segEl = document.querySelector(`.segment[data-index="${index}"]`);
+  if (segEl) {
+    segEl.classList.add('active');
+    segEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  const tlBar = document.querySelector(`.timeline-bar[data-index="${index}"]`);
+  if (tlBar) tlBar.classList.add('active');
+
+  currentSegIndex = index;
+}
+
+async function playSegment(index) {
+  const src = `/media/dubbed_segments/seg_${String(index).padStart(4,'0')}.wav`;
+  segAudio.src = src;
+  try {
+    await segAudio.play();
+    const btn = document.querySelectorAll('.segment')[index]?.querySelector('.seg-actions button');
+    if (btn) btn.classList.add('playing-btn');
+    segAudio.onended = () => { if (btn) btn.classList.remove('playing-btn'); };
+  } catch(e) {
+    toast('No dubbed audio for this segment', 'error');
+  }
+}
+
+async function regenSegment(index) {
+  toast('Regenerating segment ' + index + '...');
+  try {
+    const res = await fetch('/api/regen', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ index }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      toast('Segment ' + index + ' regenerated!', 'success');
+    } else {
+      toast('Failed: ' + (data.error || 'Unknown error'), 'error');
+    }
+  } catch(e) {
+    toast('Error: ' + e.message, 'error');
+  }
+}
+
+async function remapSpeaker(speaker, voiceId) {
+  const statusEl = document.getElementById(`voice-status-${speaker}`);
+  statusEl.textContent = 'Remapping...';
+  statusEl.className = 'voice-status';
+
+  try {
+    const res = await fetch('/api/remap', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ speaker, voice_id: voiceId }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      mapping[speaker] = voiceId;
+      statusEl.textContent = `Remapped. ${data.deleted} segments cleared. Click "Regen" on each or Remix to rebuild all.`;
+      statusEl.className = 'voice-status ok';
+      toast(`${speaker} remapped, ${data.deleted} segments cleared`, 'success');
+    }
+  } catch(e) {
+    statusEl.textContent = 'Failed: ' + e.message;
+    statusEl.className = 'voice-status blocked';
+  }
+}
+
+async function previewVoice(speaker) {
+  const voiceId = mapping[speaker];
+  if (!voiceId) return;
+
+  // Find a sample sentence from this speaker
+  const seg = segments.find(s => s.speaker === speaker && s.translated && s.translated.length > 20);
+  const text = seg ? seg.translated.substring(0, 150) : `Hello, this is ${speaker}.`;
+
+  toast('Generating preview...');
+  try {
+    // Use the regen endpoint with the first segment of this speaker
+    const index = segments.findIndex(s => s.speaker === speaker && s.translated);
+    if (index >= 0) {
+      await regenSegment(index);
+      playSegment(index);
+    }
+  } catch(e) {
+    toast('Preview failed: ' + e.message, 'error');
+  }
+}
+
+async function remixVideo() {
+  toast('Remixing video (this takes a moment)...');
+  try {
+    const res = await fetch('/api/remix', { method: 'POST' });
+    const data = await res.json();
+    if (data.ok) {
+      let msg = `Video remixed! ${data.size_mb} MB`;
+      if (data.has_background_audio) msg += ' (with background audio!)';
+      toast(msg, 'success');
+    } else {
+      toast('Remix failed: ' + (data.error || 'Unknown'), 'error');
+    }
+  } catch(e) {
+    toast('Error: ' + e.message, 'error');
+  }
+}
+
+function seekTimeline(event) {
+  const tl = document.getElementById('timeline');
+  const rect = tl.getBoundingClientRect();
+  const pct = (event.clientX - rect.left) / rect.width;
+  const video = document.getElementById('video');
+  video.currentTime = pct * videoDuration;
+}
+
+// ── Time update ─────────────────────────────────────
+
+function onTimeUpdate() {
+  const video = document.getElementById('video');
+  const t = video.currentTime;
+
+  // Update playhead
+  if (videoDuration > 0) {
+    const pct = (t / videoDuration) * 100;
+    document.getElementById('playhead').style.left = pct + '%';
+  }
+
+  // Find current segment
+  const idx = segments.findIndex(s => t >= s.start && t < s.end);
+  if (idx >= 0 && idx !== currentSegIndex) {
+    highlightSegment(idx);
+  }
+}
+
+// ── Helpers ─────────────────────────────────────────
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show ' + type;
+  setTimeout(() => el.className = 'toast', 3000);
+}
+
+// ── Boot ────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
